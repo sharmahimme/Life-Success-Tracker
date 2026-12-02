@@ -765,7 +765,7 @@
       <button class="period-btn active" onclick="setHistPeriod('daily',this)">Daily</button>
       <button class="period-btn" onclick="setHistPeriod('weekly',this)">Weekly</button>
       <button class="period-btn" onclick="setHistPeriod('monthly',this)">Monthly</button>
-      <button class="period-btn" onclick="setHistPeriod('yearly',this)">Yearly</button>
+      <button class="period-btn" onclick="setHistPeriod('yearly',this)">Yearly</button><button class="period-btn" onclick="setHistPeriod('alldays',this)">All days</button>
     </div>
     <div class="chart-box"><div id="historyChart" style="height:280px;"></div></div>
     <div id="historyDetailList"></div>
@@ -952,7 +952,11 @@ const PRESETS={
 // ===== HELPERS =====
 function gQ(){try{return JSON.parse(localStorage.getItem(QK))||[];}catch(e){return[];}}
 function sQ(q){localStorage.setItem(QK,JSON.stringify(q));}
-function gD(){try{return JSON.parse(localStorage.getItem(DK))||[];}catch(e){return[];}}
+const RESTK='life_tracker_rest_v1',NOTEK='life_tracker_notes_v1';
+function getRest(){try{return JSON.parse(localStorage.getItem(RESTK))||[];}catch(e){return[];}}
+function isRest(d){return getRest().indexOf(d)>=0;}
+function getNotes(){try{return JSON.parse(localStorage.getItem(NOTEK))||{};}catch(e){return{};}}
+function gD(){try{var r=getRest();return (JSON.parse(localStorage.getItem(DK))||[]).filter(function(x){return r.indexOf(x.date)<0;});}catch(e){return[];}}
 function sD(d){localStorage.setItem(DK,JSON.stringify(d));}
 function localISO(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function getToday(){return localISO(new Date());}
@@ -1113,6 +1117,7 @@ function undoSingle(id){
 }
 
 function saveDailyRecord(){
+  if(isRest(getToday()))return;
   const allItems=getAllDueItems();
   const ta=getTodayAnswers();
   let ws=0,tw=0;const cs={},cw={};
@@ -1189,7 +1194,7 @@ function updateLiveScore(){
     compareEl.style.color=diff>=0?'#86efac':'#fca5a5';
   } else if(compareEl){compareEl.textContent='';}
 }
-function renderStats(){const data=gD(),te=data.find(d=>d.date===getToday()),l7=data.slice(-7);const avg7=l7.length?Math.round(l7.reduce((s,d)=>s+d.score,0)/l7.length):0;let streak=0;const sorted=[...data].sort((a,b)=>b.date.localeCompare(a.date));for(let i=0;i<sorted.length;i++){const d=new Date();d.setDate(d.getDate()-i);if(sorted[i]?.date===d.toISOString().slice(0,10))streak++;else break;}document.getElementById('todayScore').textContent=te?te.score+'%':'—';document.getElementById('avgScore').textContent=avg7?avg7+'%':'—';document.getElementById('streak').textContent=streak;const box=document.getElementById('bigScoreBox'),ds=avg7||(te?te.score:null);if(ds!==null){box.className='big-score-container '+scoreClass(ds);document.getElementById('bigScoreValue').textContent=ds+'%';document.getElementById('bigScoreLabel').textContent=scoreText(ds);document.getElementById('bigScoreSub').textContent='7-day weighted average';box.classList.add('score-animate');setTimeout(()=>box.classList.remove('score-animate'),700);}else{box.className='big-score-container score-none';document.getElementById('bigScoreValue').textContent='—';document.getElementById('bigScoreLabel').textContent='No Data';document.getElementById('bigScoreSub').textContent='Complete your first check-in';}renderSummaryGrid(data);renderGauge(avg7);renderTrend(data);renderRadar(data);renderHistory(data);}
+function renderStats(){const data=gD(),te=data.find(d=>d.date===getToday()),l7=data.slice(-7);const avg7=l7.length?Math.round(l7.reduce((s,d)=>s+d.score,0)/l7.length):0;let streak=0;const sorted=[...data].sort((a,b)=>b.date.localeCompare(a.date));for(let i=0;i<sorted.length;i++){const d=new Date();d.setDate(d.getDate()-i);if(sorted[i]?.date===localISO(d))streak++;else break;}document.getElementById('todayScore').textContent=te?te.score+'%':'—';document.getElementById('avgScore').textContent=avg7?avg7+'%':'—';document.getElementById('streak').textContent=streak;const box=document.getElementById('bigScoreBox'),ds=avg7||(te?te.score:null);if(ds!==null){box.className='big-score-container '+scoreClass(ds);document.getElementById('bigScoreValue').textContent=ds+'%';document.getElementById('bigScoreLabel').textContent=scoreText(ds);document.getElementById('bigScoreSub').textContent='7-day weighted average';box.classList.add('score-animate');setTimeout(()=>box.classList.remove('score-animate'),700);}else{box.className='big-score-container score-none';document.getElementById('bigScoreValue').textContent='—';document.getElementById('bigScoreLabel').textContent='No Data';document.getElementById('bigScoreSub').textContent='Complete your first check-in';}renderSummaryGrid(data);renderGauge(avg7);renderTrend(data);renderRadar(data);renderHistory(data);}
 function renderSummaryGrid(data){const now=new Date(),grid=document.getElementById('summaryGrid');if(!data.length){grid.innerHTML='';return;}const ws=new Date(now);ws.setDate(now.getDate()-now.getDay());const wd=data.filter(d=>d.date>=ws.toISOString().slice(0,10));const wa=wd.length?Math.round(wd.reduce((s,d)=>s+d.score,0)/wd.length):null;const mk=localISO(now).slice(0,7);const md=data.filter(d=>d.date.startsWith(mk));const ma=md.length?Math.round(md.reduce((s,d)=>s+d.score,0)/md.length):null;const yk=String(now.getFullYear());const yd=data.filter(d=>d.date.startsWith(yk));const ya=yd.length?Math.round(yd.reduce((s,d)=>s+d.score,0)/yd.length):null;const aa=data.length?Math.round(data.reduce((s,d)=>s+d.score,0)/data.length):null;function c(l,s){if(s===null)return'<div class="summary-card"><div class="period-label">'+l+'</div><div class="period-score" style="color:var(--color-text-muted)">—</div></div>';return'<div class="summary-card"><div class="period-label">'+l+'</div><div class="period-score" style="color:'+scoreColor(s)+'">'+s+'%</div><div class="period-status" style="color:'+scoreColor(s)+'">'+scoreText(s)+'</div></div>';}grid.innerHTML=c('This Week',wa)+c('This Month',ma)+c('This Year',ya)+c('All Time',aa);}
 function renderGauge(s){Highcharts.chart('gaugeChart',{chart:{type:'solidgauge',backgroundColor:'transparent'},title:{text:'Life Gauge',style:{fontSize:'15px',fontWeight:'700'}},pane:{startAngle:-90,endAngle:90,background:[{innerRadius:'60%',outerRadius:'100%',shape:'arc',backgroundColor:'#e8e8f0',borderWidth:0}]},yAxis:{min:0,max:100,lineWidth:0,tickWidth:0,minorTickInterval:null,labels:{y:16,style:{fontSize:'12px'}},stops:[[0.4,'#ef4444'],[0.55,'#06b6d4'],[0.6,'#10b981'],[0.8,'#059669']]},series:[{data:[s],dataLabels:{format:'<div style="text-align:center"><span style="font-size:2em;font-weight:800;color:'+scoreColor(s)+'">{y}%</span></div>',borderWidth:0,y:-20},innerRadius:'60%',radius:'100%'}],credits:{enabled:false},tooltip:{enabled:false}});}
 function renderTrend(data){const l=data.slice(-30);if(l.length<2){document.getElementById('trendChart').innerHTML='<div class="empty-state">Need 2+ entries</div>';return;}Highcharts.chart('trendChart',{chart:{type:'areaspline',backgroundColor:'transparent'},title:{text:'30-Day Trend',style:{fontSize:'15px',fontWeight:'700'}},xAxis:{categories:l.map(d=>d.date.slice(5)),labels:{style:{fontSize:'11px'},step:Math.ceil(l.length/7)}},yAxis:{min:0,max:100,title:{text:''},gridLineColor:'#e8e8f0',plotBands:[{from:80,to:100,color:'rgba(16,185,129,0.07)'},{from:0,to:40,color:'rgba(239,68,68,0.04)'}]},plotOptions:{areaspline:{fillOpacity:0.15,marker:{radius:4},color:'#4361ee',lineWidth:3}},series:[{name:'Score',data:l.map(d=>d.score)}],tooltip:{valueSuffix:'%'},legend:{enabled:false},credits:{enabled:false}});}
@@ -1202,7 +1207,7 @@ function renderCatReport(){const data=gD(),qs=gQ(),cats=[...new Set(qs.map(q=>q.
 
 // ===== HISTORY TAB =====
 function setHistPeriod(p,el){histPeriod=p;document.querySelectorAll('#tab-history .period-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderHistoryTab();}
-function renderHistoryTab(){const data=gD();if(!data.length){document.getElementById('historyChart').innerHTML='<div class="empty-state">No data</div>';document.getElementById('historyDetailList').innerHTML='';return;}let grouped={};if(histPeriod==='daily')data.slice(-30).forEach(d=>{grouped[d.date]=[d.score];});else if(histPeriod==='weekly')data.forEach(d=>{const dt=new Date(d.date),wk=dt.getFullYear()+'W'+String(Math.ceil(((dt-new Date(dt.getFullYear(),0,1))/86400000+1)/7)).padStart(2,'0');(grouped[wk]=grouped[wk]||[]).push(d.score);});else if(histPeriod==='monthly')data.forEach(d=>{const k=d.date.slice(0,7);(grouped[k]=grouped[k]||[]).push(d.score);});else data.forEach(d=>{const k=d.date.slice(0,4);(grouped[k]=grouped[k]||[]).push(d.score);});const keys=Object.keys(grouped).sort(),avgs=keys.map(k=>Math.round(grouped[k].reduce((s,v)=>s+v,0)/grouped[k].length)),counts=keys.map(k=>grouped[k].length);Highcharts.chart('historyChart',{chart:{type:'column',backgroundColor:'transparent'},title:{text:histPeriod[0].toUpperCase()+histPeriod.slice(1)+' Scores',style:{fontSize:'15px',fontWeight:'700'}},xAxis:{categories:keys.map(k=>histPeriod==='daily'?k.slice(5):k),labels:{style:{fontSize:'10px'},rotation:-45,step:keys.length>15?Math.ceil(keys.length/10):1}},yAxis:{min:0,max:100,title:{text:''},gridLineColor:'#e8e8f0'},plotOptions:{column:{colorByPoint:true,borderRadius:4,dataLabels:{enabled:keys.length<=12,format:'{y}%',style:{fontSize:'10px'}}}},colors:avgs.map(a=>scoreColor(a)),series:[{name:'Score',data:avgs}],legend:{enabled:false},credits:{enabled:false}});let html='';keys.slice().reverse().slice(0,20).forEach((k,i)=>{const idx=keys.length-1-i;html+='<div class="history-item"><span class="history-date">'+k+'</span><span style="font-size:11px;color:var(--color-text-muted)">'+counts[idx]+'d</span><div class="bar-bg"><div class="bar-fill" style="width:'+avgs[idx]+'%;background:'+scoreColor(avgs[idx])+'"></div></div><span class="history-score" style="color:'+scoreColor(avgs[idx])+'">'+avgs[idx]+'%</span></div>';});document.getElementById('historyDetailList').innerHTML=html;}
+function renderHistoryTab(){const data=gD();if(!data.length){document.getElementById('historyChart').innerHTML='<div class="empty-state">No data</div>';document.getElementById('historyDetailList').innerHTML='';return;}let grouped={};if(histPeriod==='alldays')data.forEach(d=>{grouped[d.date]=[d.score];});else if(histPeriod==='daily')data.slice(-30).forEach(d=>{grouped[d.date]=[d.score];});else if(histPeriod==='weekly')data.forEach(d=>{const dt=new Date(d.date),wk=dt.getFullYear()+'W'+String(Math.ceil(((dt-new Date(dt.getFullYear(),0,1))/86400000+1)/7)).padStart(2,'0');(grouped[wk]=grouped[wk]||[]).push(d.score);});else if(histPeriod==='monthly')data.forEach(d=>{const k=d.date.slice(0,7);(grouped[k]=grouped[k]||[]).push(d.score);});else data.forEach(d=>{const k=d.date.slice(0,4);(grouped[k]=grouped[k]||[]).push(d.score);});const keys=Object.keys(grouped).sort(),avgs=keys.map(k=>Math.round(grouped[k].reduce((s,v)=>s+v,0)/grouped[k].length)),counts=keys.map(k=>grouped[k].length);Highcharts.chart('historyChart',{chart:{type:'column',backgroundColor:'transparent'},title:{text:histPeriod[0].toUpperCase()+histPeriod.slice(1)+' Scores',style:{fontSize:'15px',fontWeight:'700'}},xAxis:{categories:keys.map(k=>histPeriod==='daily'?k.slice(5):k),labels:{style:{fontSize:'10px'},rotation:-45,step:keys.length>15?Math.ceil(keys.length/10):1}},yAxis:{min:0,max:100,title:{text:''},gridLineColor:'#e8e8f0'},plotOptions:{column:{colorByPoint:true,borderRadius:4,dataLabels:{enabled:keys.length<=12,format:'{y}%',style:{fontSize:'10px'}}}},colors:avgs.map(a=>scoreColor(a)),series:[{name:'Score',data:avgs}],legend:{enabled:false},credits:{enabled:false}});let html='';keys.slice().reverse().slice(0,20).forEach((k,i)=>{const idx=keys.length-1-i;html+='<div class="history-item"><span class="history-date">'+k+'</span><span style="font-size:11px;color:var(--color-text-muted)">'+counts[idx]+'d</span><div class="bar-bg"><div class="bar-fill" style="width:'+avgs[idx]+'%;background:'+scoreColor(avgs[idx])+'"></div></div><span class="history-score" style="color:'+scoreColor(avgs[idx])+'">'+avgs[idx]+'%</span></div>';});document.getElementById('historyDetailList').innerHTML=html;}
 
 // ===== TIMER TAB =====
 let activeTimers = (function(){try{return JSON.parse(localStorage.getItem('life_tracker_active_timers_v7'))||{};}catch(e){return {};}})();
@@ -1212,7 +1217,23 @@ function getTimeTargets(){try{return JSON.parse(localStorage.getItem(TTK))||[];}
 function setTimeTargets(t){localStorage.setItem(TTK,JSON.stringify(t));}
 function getTimeLog(){try{const raw=localStorage.getItem(TLK);if(!raw)return{date:getToday(),logs:{}};const d=JSON.parse(raw);if(d.date!==getToday())return{date:getToday(),logs:{}};return d;}catch(e){return{date:getToday(),logs:{}};}
 }
-function setTimeLog(logs){localStorage.setItem(TLK,JSON.stringify({date:getToday(),logs}));}
+const TLHK='life_tracker_time_hist_v1';
+function getTimeHist(){try{return JSON.parse(localStorage.getItem(TLHK))||{};}catch(e){return{};}}
+function setTimeLog(logs){localStorage.setItem(TLK,JSON.stringify({date:getToday(),logs}));var h=getTimeHist();h[getToday()]=logs;localStorage.setItem(TLHK,JSON.stringify(h));}
+(function(){try{var raw=JSON.parse(localStorage.getItem(TLK)||'null');if(raw&&raw.date&&raw.logs){var h=getTimeHist();if(!h[raw.date]){h[raw.date]=raw.logs;localStorage.setItem(TLHK,JSON.stringify(h));}}}catch(e){}})();
+function renderTimeHistory(){
+  var tab=document.getElementById('tab-timer');if(!tab)return;var box=document.getElementById('timeHistBox');
+  if(!box){box=document.createElement('div');box.id='timeHistBox';box.style.cssText='margin:14px 0;padding:14px;border-radius:18px;background:var(--glass-bg);border:1px solid var(--glass-border)';tab.appendChild(box);}
+  var h=getTimeHist(),names={};getTimeTargets().forEach(function(x){names[x.id]=x.name;});
+  var days=Object.keys(h).sort().reverse(),tot={},life=0;
+  days.forEach(function(d){Object.keys(h[d]).forEach(function(id){tot[id]=(tot[id]||0)+(h[d][id]||0);life+=h[d][id]||0;});});
+  var out='<div style="font-size:15px;font-weight:700;margin-bottom:10px">⏳ Lifetime Time Log</div>';
+  if(!days.length){box.innerHTML=out+'<div style="font-size:13px;color:var(--color-text-muted)">No time logged yet.</div>';return;}
+  out+='<div style="font-size:13px;margin-bottom:8px">Total: <b>'+fmtMin(life)+'</b> over <b>'+days.length+'</b> days</div>';
+  out+=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a];}).map(function(id){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px solid var(--color-border-light)"><span>'+esc(names[id]||'(removed activity)')+'</span><b>'+fmtMin(tot[id])+'</b></div>';}).join('');
+  out+='<details style="margin-top:10px"><summary style="font-size:12px;color:var(--color-text-secondary);cursor:pointer">Show all days</summary>'+days.map(function(d){var s=Object.values(h[d]).reduce(function(a,v){return a+(v||0);},0);return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0"><span>'+d+'</span><span>'+fmtMin(s)+'</span></div>';}).join('')+'</details>';
+  box.innerHTML=out;
+}
 
 function addTimeTarget(){
   const name=document.getElementById('timerNewName').value.trim();
@@ -1476,7 +1497,7 @@ function importBackup(){
           if(p.timeLog){
             try{localStorage.setItem('life_tracker_time_log_v7',JSON.stringify(p.timeLog));}catch(e){}
           }
-          if(p.goals)saveGoals(p.goals);
+          if(p.goals)saveGoals(p.goals);if(p.restDays)localStorage.setItem(RESTK,JSON.stringify(p.restDays));if(p.notes)localStorage.setItem(NOTEK,JSON.stringify(p.notes));if(p.timeHistory)localStorage.setItem(TLHK,JSON.stringify(p.timeHistory));
           if(p.notifSettings){
             try{saveNotifSettings(p.notifSettings);}catch(e){}
           }
@@ -1519,7 +1540,7 @@ function importBackup(){
   };
   i.click();
 }
-function clearAll(){if(!confirm('⚠️ Delete ALL data?'))return;localStorage.removeItem(DK);localStorage.removeItem(QK);localStorage.removeItem(TDK);localStorage.removeItem(TTK);localStorage.removeItem(TLK);localStorage.removeItem(GK);localStorage.removeItem(BACKUP_KEY);localStorage.removeItem(BACKUP_TIME_KEY);localStorage.removeItem(NOTIF_KEY);localStorage.removeItem('life_tracker_active_timers_v7');activeTimers={};backfillMissedDays();
+function clearAll(){if(!confirm('⚠️ Delete ALL data?'))return;localStorage.removeItem(DK);localStorage.removeItem(QK);localStorage.removeItem(TDK);localStorage.removeItem(TTK);localStorage.removeItem(TLK);localStorage.removeItem(GK);localStorage.removeItem(BACKUP_KEY);localStorage.removeItem(BACKUP_TIME_KEY);localStorage.removeItem(NOTIF_KEY);localStorage.removeItem('life_tracker_active_timers_v7');localStorage.removeItem(RESTK);localStorage.removeItem(TLHK);localStorage.removeItem(NOTEK);activeTimers={};backfillMissedDays();
 renderCheckin();renderSettings();updateDashStats();renderGoals();renderDonutsProgress();loadNotifSettings();
 var lbt=document.getElementById("lastBackupTime");if(lbt)lbt.textContent=getLastBackupInfo();renderTimerTab();}
 
@@ -1528,7 +1549,18 @@ var lbt=document.getElementById("lastBackupTime");if(lbt)lbt.textContent=getLast
 // ===== GOALS SYSTEM =====
 const GK='life_tracker_goals_v7';
 function getGoals(){try{return JSON.parse(localStorage.getItem(GK))||[];}catch(e){return[];}}
-function saveGoals(goals){localStorage.setItem(GK,JSON.stringify(goals));}
+function sgDone(sg){return (parseFloat(sg.achieved)||0)>=(parseFloat(sg.targetValue)||0)&&(parseFloat(sg.targetValue)||0)>0;}
+function isGoalDone(g){if(g.subGoals&&g.subGoals.length&&g.subGoals.every(sgDone))return true;return (parseFloat(g.targetValue)||0)>0&&(parseFloat(g.achieved)||0)>=(parseFloat(g.targetValue)||0);}
+function saveGoals(goals){
+  var td=getToday();
+  goals.forEach(function(g){
+    (g.subGoals||[]).forEach(function(sg){if(sgDone(sg)){if(!sg.completedAt)sg.completedAt=td;}else delete sg.completedAt;});
+    if(isGoalDone(g)){if(!g.completedAt){g.completedAt=td;g._celebrate=true;}}else if(!g.closed){delete g.completedAt;}
+    var _p=(parseFloat(g.targetValue)||0)>0?(parseFloat(g.achieved)||0)/g.targetValue*100:0;g.ms=g.ms||[];
+    [25,50,75].forEach(function(m){if(_p>=m&&g.ms.indexOf(m)<0){g.ms.push(m);if(!g.completedAt)g._msHit=m;}});
+  });
+  localStorage.setItem(GK,JSON.stringify(goals));
+}
 
 function selectItemType(type){
   document.getElementById('typeHabit').classList.toggle('active',type==='habit');
@@ -1616,20 +1648,28 @@ function renderGoals(){
   if(!goals.length){container.innerHTML='<div class="empty-state">No goals yet. Add one below or in ⚙️ Settings.</div>';renderGoalChart([]);return;}
   
   let html='';
-  goals.forEach(g=>{
-    const pct=Math.min(100,Math.round((g.achieved/g.targetValue)*100));
+  // celebrate newly completed goals once
+  let _cel=false;goals.forEach(g=>{if(g._msHit){_cel=true;const m=g._msHit;delete g._msHit;setTimeout(()=>alert('🎉 '+m+'% milestone reached: '+g.title),300);}
+    if(g._celebrate){_cel=true;delete g._celebrate;setTimeout(()=>alert('🏆 Goal completed: '+g.title+'!'),300);}});
+  if(_cel)localStorage.setItem(GK,JSON.stringify(goals));
+  const _act=goals.filter(g=>!g.completedAt),_done=goals.filter(g=>g.completedAt);
+  const _ordered=_act.concat(_done);
+  _ordered.forEach((g,_i)=>{
+    if(g.completedAt&&(_i===0||!_ordered[_i-1].completedAt))html+='<div style="margin:18px 4px 8px;font-size:13px;font-weight:700;color:#34d399;">🏆 Completed Goals ('+_done.length+')</div>';
+    const pct=Math.min(100,Math.round(((g.achieved||0)/(g.targetValue||1))*100));
     const remaining=Math.max(0,g.targetValue-g.achieved);
     const circumference=2*Math.PI*20;
     const offset=circumference-(pct/100)*circumference;
     const daysLeft=Math.max(0,Math.ceil((new Date(g.deadline)-new Date())/(1000*60*60*24)));
     const ringColor=pct>=100?'#10b981':pct>=60?'#4361ee':pct>=30?'#06b6d4':'#ef4444';
     
-    html+='<div class="goal-card">';
+    html+='<div class="goal-card"'+(g.completedAt?' style="opacity:0.75;border-color:rgba(52,211,153,0.4)"':'')+'>';
     html+='<div class="goal-header">';
     html+='<div class="goal-progress-ring"><svg width="52" height="52"><circle class="ring-bg" cx="26" cy="26" r="20"/><circle class="ring-fill" cx="26" cy="26" r="20" style="stroke:'+ringColor+';stroke-dasharray:'+circumference+';stroke-dashoffset:'+offset+'"/></svg><div class="ring-text">'+pct+'%</div></div>';
     html+='<div class="goal-info"><div class="goal-title">'+esc(g.title)+'</div><div class="goal-meta">'+formatNum(g.achieved)+' / '+formatNum(g.targetValue)+' '+esc(g.unit)+'</div><div style="font-size:10px;color:var(--color-text-muted);margin-top:2px;">'+formatNum(remaining)+' '+esc(g.unit)+' remaining</div></div>';
     html+='</div>';
-    html+='<div class="goal-stats"><span class="goal-stat">🏁 <strong>'+formatNum(g.targetValue-g.achieved)+'</strong> remaining</span><span class="goal-deadline">⏰ '+daysLeft+' days left</span></div>';
+    if(!g.completedAt)html+=goalPaceHTML(g);
+    html+=g.completedAt?'<div class="goal-stats"><span class="goal-stat" style="color:#34d399">✅ '+(g.closed&&!isGoalDone(g)?'Closed':'Completed')+' on '+g.completedAt+'</span></div>':'<div class="goal-stats"><span class="goal-stat">🏁 <strong>'+formatNum(Math.max(0,g.targetValue-g.achieved))+'</strong> remaining</span><span class="goal-deadline">⏰ '+daysLeft+' days left</span></div>';
     
     // Sub-goals
     if(g.subGoals&&g.subGoals.length){
@@ -1637,7 +1677,7 @@ function renderGoals(){
       g.subGoals.forEach((sg,i)=>{
         const sgPct=Math.min(100,Math.round((sg.achieved/sg.targetValue)*100));
         const col=sgPct>=100?'green':sgPct>=60?'blue':sgPct>=30?'yellow':'red';
-        html+='<div class="subgoal-bar"><div class="subgoal-label"><span>'+esc(sg.title)+'</span><span>'+formatNum(sg.achieved)+'/'+formatNum(sg.targetValue)+' ('+sgPct+'%)</span></div><div class="subgoal-track"><div class="subgoal-fill '+col+'" style="width:'+sgPct+'%"></div></div></div>';
+        html+='<div class="subgoal-bar"><div class="subgoal-label"><span>'+(sg.completedAt?'✅ ':'')+esc(sg.title)+'</span><span>'+formatNum(sg.achieved)+'/'+formatNum(sg.targetValue)+' ('+sgPct+'%)</span></div><div class="subgoal-track"><div class="subgoal-fill '+col+'" style="width:'+sgPct+'%"></div></div></div>';
       });
       html+='</div>';
     }
@@ -1856,9 +1896,13 @@ function getAllDueItems(){
   const goals=getGoals();
   const goalItems=[];
   
+  const _ta=getTodayAnswers().answers;
+  const _td=getToday();
   goals.forEach(g=>{
+    if(g.completedAt&&g.completedAt<_td)return; // goal closed on an earlier day
     if(g.subGoals&&g.subGoals.length){
       g.subGoals.forEach(sg=>{
+        if(sg.completedAt&&_ta['goal_'+g.id+'_'+sg.id]===undefined)return; // sub-goal finished
         const sgFreq=sg.frequency||g.frequency||'daily';
         const sgCreated=sg.createdAt||g.createdAt;
         if(isDueInCurrentPeriod({id:'goal_'+g.id+'_'+sg.id,frequency:sgFreq,createdAt:sgCreated})){
@@ -1880,7 +1924,7 @@ function getAllDueItems(){
       });
     } else {
       // Goal without sub-goals - show the goal itself as a target item
-      if(isDueInCurrentPeriod({id:'goal_'+g.id,frequency:g.frequency,createdAt:g.createdAt})){
+      if(g.completedAt&&_ta['goal_'+g.id]===undefined){} else if(isDueInCurrentPeriod({id:'goal_'+g.id,frequency:g.frequency,createdAt:g.createdAt})){
         goalItems.push({
           id:'goal_'+g.id,
           text:g.title,
@@ -2217,8 +2261,8 @@ function backfillMissedDays(){
   qs.filter(function(q){return !q.frequency||q.frequency==='daily';}).forEach(function(q){catWeights[q.category]=(catWeights[q.category]||0)+q.weight;});
   var d=new Date(lastDate);d.setDate(d.getDate()+1);var todayD=new Date(today),filled=0;
   while(d<todayD){
-    var ds=d.toISOString().slice(0,10);
-    if(!data.find(function(x){return x.date===ds;})){
+    var ds=localISO(d);
+    if(!data.find(function(x){return x.date===ds;})&&!isRest(ds)){
       var cs={};Object.keys(catWeights).forEach(function(c){cs[c]=0;});
       data.push({date:ds,score:0,catScores:cs,actuals:{},missed:true});filled++;
     }
@@ -2252,7 +2296,10 @@ function createBackupData(){
     goals:getGoals(),
     timeTargets:getTimeTargets(),
     timeLog:getTimeLog(),
-    notifSettings:getNotifSettings()
+    notifSettings:getNotifSettings(),
+    restDays:getRest(),
+    timeHistory:getTimeHist(),
+    notes:getNotes()
   };
 }
 
@@ -2288,7 +2335,7 @@ function restoreFromAutoBackup(){
       if(taDate===getToday())saveTodayAnswers(p.todayAnswers.answers||{});
       else saveTodayAnswers({});
     }
-    if(p.goals)saveGoals(p.goals);
+    if(p.goals)saveGoals(p.goals);if(p.restDays)localStorage.setItem(RESTK,JSON.stringify(p.restDays));if(p.notes)localStorage.setItem(NOTEK,JSON.stringify(p.notes));if(p.timeHistory)localStorage.setItem(TLHK,JSON.stringify(p.timeHistory));
     if(p.timeTargets)setTimeTargets(p.timeTargets);
     if(p.timeLog)setTimeLog(p.timeLog);
     if(p.notifSettings)saveNotifSettings(p.notifSettings);
@@ -2297,9 +2344,10 @@ function restoreFromAutoBackup(){
   }catch(e){alert('Backup restore failed: '+e.message);}
 }
 
+function storageUsed(){var n=0;for(var k in localStorage){if(k.indexOf('life_tracker')===0)n+=(localStorage.getItem(k)||'').length;}return n;}
 function getLastBackupInfo(){
   var ts=localStorage.getItem(BACKUP_TIME_KEY);
-  return ts?new Date(ts).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Never';
+  var u=storageUsed(),pct=Math.round(u/5000000*100);return (ts?new Date(ts).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Never')+' · Storage '+(u/1024).toFixed(0)+' KB ('+pct+'% of ~5 MB)';
 }
 
 // Auto-backup checker — runs every 60 seconds
@@ -2340,6 +2388,109 @@ document.addEventListener('visibilitychange', function(){
     }catch(e){}
   }
 });
+
+// ===== NEW FEATURES v8 =====
+function _dd(a,b){return Math.round((new Date(b)-new Date(a))/86400000);}
+function goalPaceHTML(g){
+  var td=getToday(),start=g.createdAt||td,tgt=parseFloat(g.targetValue)||0,ach=parseFloat(g.achieved)||0;
+  if(!g.deadline||!tgt)return '';
+  var left=_dd(td,g.deadline),el=Math.max(1,_dd(start,td)+1);
+  if(left<0){
+    return '<div style="margin:8px 0;padding:10px;border-radius:12px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);font-size:12px;color:#fca5a5">⏰ Overdue by '+(-left)+' days · '+formatNum(Math.max(0,tgt-ach))+' left'
+     +'<div style="display:flex;gap:6px;margin-top:8px"><button onclick="extendGoal('+g.id+',7)" style="flex:1;padding:6px;border-radius:8px;border:1px solid var(--color-border);background:rgba(6,182,212,0.08);color:var(--color-text)">+7 days</button><button onclick="extendGoal('+g.id+',30)" style="flex:1;padding:6px;border-radius:8px;border:1px solid var(--color-border);background:rgba(6,182,212,0.08);color:var(--color-text)">+30 days</button><button onclick="closeGoal('+g.id+')" style="flex:1;padding:6px;border-radius:8px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.1);color:#fca5a5">Close</button></div></div>';
+  }
+  var need=(tgt-ach)/Math.max(1,left+1),actual=ach/el,expected=tgt*el/Math.max(1,_dd(start,g.deadline)+1);
+  var ahead=ach>=expected,col=ahead?'#34d399':'#fbbf24';
+  return '<div style="margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(6,182,212,0.05);border:1px solid var(--color-border-light);font-size:12px;display:flex;justify-content:space-between;gap:8px"><span>🎯 Need <b>'+(Math.round(need*10)/10)+'</b>/day</span><span>📈 You: <b>'+(Math.round(actual*10)/10)+'</b>/day</span><span style="color:'+col+'">'+(ahead?'✅ Ahead':'⚠️ Behind')+'</span></div>';
+}
+function extendGoal(id,days){var gs=getGoals(),g=gs.find(x=>x.id===id);if(!g)return;var d=new Date(Math.max(new Date(g.deadline),new Date(getToday())));d.setDate(d.getDate()+days);g.deadline=localISO(d);saveGoals(gs);renderGoals();}
+function closeGoal(id){if(!confirm('Close this goal without completing it?'))return;var gs=getGoals(),g=gs.find(x=>x.id===id);if(!g)return;g.closed=true;g.completedAt=getToday();saveGoals(gs);renderGoals();renderCheckin();}
+
+// --- Rest day + notes (Check-in)
+function toggleRestDay(){var r=getRest(),td=getToday(),i=r.indexOf(td);
+  if(i>=0)r.splice(i,1);else{if(!confirm('Mark today as a rest/skip day? It won\'t count in your score or break streaks.'))return;r.push(td);
+    var raw=JSON.parse(localStorage.getItem(DK)||'[]').filter(function(x){return x.date!==td;});localStorage.setItem(DK,JSON.stringify(raw));}
+  localStorage.setItem(RESTK,JSON.stringify(r));renderCheckin();updateDashStats();}
+function saveNote(){var n=getNotes(),v=(document.getElementById('dayNote')||{}).value||'';if(v.trim())n[getToday()]=v.trim();else delete n[getToday()];localStorage.setItem(NOTEK,JSON.stringify(n));var s=document.getElementById('noteSaved');if(s){s.textContent='✅ Saved';setTimeout(function(){s.textContent='';},1500);}}
+function renderExtrasCheckin(){
+  var tab=document.getElementById('tab-checkin');if(!tab)return;var box=document.getElementById('extrasCheckin');
+  if(!box){box=document.createElement('div');box.id='extrasCheckin';box.style.cssText='margin:12px 0';tab.appendChild(box);}
+  var rest=isRest(getToday()),note=getNotes()[getToday()]||'';
+  box.innerHTML=(rest?'<div style="padding:12px;border-radius:14px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.4);color:#ddd6fe;font-size:13px;margin-bottom:10px">😴 Today is a rest day. It won\'t count in your score or streaks.</div>':'')
+   +'<div style="padding:12px;border-radius:14px;background:var(--glass-bg);border:1px solid var(--glass-border)"><div style="font-size:13px;font-weight:600;margin-bottom:6px">📝 Today\'s note</div>'
+   +'<textarea id="dayNote" rows="2" placeholder="How did today go?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--color-border);background:rgba(6,182,212,0.05);color:var(--color-text);font-size:14px;font-family:inherit">'+esc(note)+'</textarea>'
+   +'<div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button onclick="saveNote()" style="padding:8px 14px;border-radius:10px;border:none;background:var(--color-primary);color:#00131a;font-weight:600">Save note</button><span id="noteSaved" style="font-size:12px;color:#34d399"></span><span style="flex:1"></span>'
+   +'<button onclick="toggleRestDay()" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(167,139,250,0.5);background:rgba(167,139,250,0.1);color:#ddd6fe">'+(rest?'↩️ Undo rest day':'😴 Rest day')+'</button></div></div>';
+}
+
+// --- Streaks per habit
+function habitHit(q,v){if(v===undefined||v===null)return false;return q.type==='yesno'?v===1:(q.target>0?v>=q.target:true);}
+function habitStreaks(){
+  var data=gD(),map={};data.forEach(function(d){map[d.date]=d;});var rest=getRest(),ta=getTodayAnswers().answers;
+  return gQ().filter(function(q){return !q.frequency||q.frequency==='daily';}).map(function(q){
+    var id=String(q.id),cur=0,best=0,run=0,d=new Date(),first=true,counting=true;
+    for(var i=0;i<400;i++){var ds=localISO(d);
+      if(rest.indexOf(ds)<0){var v=(ds===getToday())?ta[id]:(map[ds]&&map[ds].actuals?(map[ds].actuals[id]!==undefined?map[ds].actuals[id]:map[ds].actuals[q.id]):undefined);
+        var hit=habitHit(q,v);
+        if(first&&ds===getToday()&&!hit){}else if(hit){run++;if(counting)cur=run;}else{counting=false;best=Math.max(best,run);run=0;}
+      }
+      first=false;d.setDate(d.getDate()-1);}
+    best=Math.max(best,run,cur);return {text:q.text,cur:cur,best:best};
+  }).sort(function(a,b){return b.cur-a.cur;});
+}
+
+// --- Insights (Stats tab)
+function renderInsights(){
+  var tab=document.getElementById('tab-stats');if(!tab)return;var box=document.getElementById('insightsBox');
+  if(!box){box=document.createElement('div');box.id='insightsBox';tab.appendChild(box);}
+  var data=gD(),card='margin:14px 0;padding:14px;border-radius:18px;background:var(--glass-bg);border:1px solid var(--glass-border)',h='font-size:15px;font-weight:700;margin-bottom:10px';
+  var out='';
+  // Weekly review
+  var td=new Date(getToday()),dow=(td.getDay()+6)%7,ws=new Date(td);ws.setDate(td.getDate()-dow);var pws=new Date(ws);pws.setDate(ws.getDate()-7);
+  var wsS=localISO(ws),pwsS=localISO(pws);
+  var tw=data.filter(d=>d.date>=wsS),lw=data.filter(d=>d.date>=pwsS&&d.date<wsS);
+  var avg=a=>a.length?Math.round(a.reduce((s,d)=>s+d.score,0)/a.length):null;
+  var a1=avg(tw),a0=avg(lw);
+  var hs={};gQ().forEach(q=>{var id=String(q.id),hit=0,n=0;tw.forEach(d=>{if(d.actuals){n++;if(habitHit(q,d.actuals[id]!==undefined?d.actuals[id]:d.actuals[q.id]))hit++;}});if(n)hs[q.text]=Math.round(hit/n*100);});
+  var hk=Object.keys(hs).sort((a,b)=>hs[b]-hs[a]);
+  out+='<div style="'+card+'"><div style="'+h+'">📅 Weekly Review</div>';
+  if(a1===null)out+='<div style="font-size:13px;color:var(--color-text-muted)">No data this week yet.</div>';
+  else{var diff=a0===null?null:a1-a0;
+    out+='<div style="display:flex;gap:10px;margin-bottom:10px"><div style="flex:1;text-align:center"><div style="font-size:26px;font-weight:800;color:'+scoreColor(a1)+'">'+a1+'%</div><div style="font-size:11px;color:var(--color-text-muted)">This week</div></div><div style="flex:1;text-align:center"><div style="font-size:26px;font-weight:800;color:var(--color-text-secondary)">'+(a0===null?'—':a0+'%')+'</div><div style="font-size:11px;color:var(--color-text-muted)">Last week</div></div><div style="flex:1;text-align:center"><div style="font-size:26px;font-weight:800;color:'+(diff===null?'#7dd3fc':diff>=0?'#34d399':'#f87171')+'">'+(diff===null?'—':(diff>=0?'▲':'▼')+Math.abs(diff))+'</div><div style="font-size:11px;color:var(--color-text-muted)">Change</div></div></div>';
+    if(hk.length)out+='<div style="font-size:12px;line-height:1.7">🏅 Best: <b>'+esc(hk[0])+'</b> ('+hs[hk[0]]+'%)<br>⚠️ Weakest: <b>'+esc(hk[hk.length-1])+'</b> ('+hs[hk[hk.length-1]]+'%)</div>';}
+  out+='</div>';
+  // Streaks
+  var st=habitStreaks();
+  out+='<div style="'+card+'"><div style="'+h+'">🔥 Habit Streaks</div>';
+  out+=st.length?st.map(s=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--color-border-light);font-size:13px"><span>'+esc(s.text)+'</span><span><b style="color:'+(s.cur?'#fb923c':'var(--color-text-muted)')+'">🔥 '+s.cur+'</b> <span style="color:var(--color-text-muted);font-size:11px">best '+s.best+'</span></span></div>').join(''):'<div style="font-size:13px;color:var(--color-text-muted)">Add daily habits to see streaks.</div>';
+  out+='</div>';
+  // Best/worst weekday
+  var names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],sum=[0,0,0,0,0,0,0],cnt=[0,0,0,0,0,0,0];
+  data.forEach(d=>{if(d.missed)return;var w=(new Date(d.date).getDay()+6)%7;sum[w]+=d.score;cnt[w]++;});
+  var av=sum.map((s,i)=>cnt[i]?Math.round(s/cnt[i]):null),valid=av.filter(x=>x!==null);
+  out+='<div style="'+card+'"><div style="'+h+'">📊 Best &amp; Worst Days</div>';
+  if(valid.length<2)out+='<div style="font-size:13px;color:var(--color-text-muted)">Need a few more days of data.</div>';
+  else{var mx=Math.max(...valid),mn=Math.min(...valid);
+    out+='<div style="display:flex;gap:6px;align-items:flex-end;height:110px">'+av.map((v,i)=>'<div style="flex:1;text-align:center;font-size:10px"><div style="color:var(--color-text-secondary);margin-bottom:3px">'+(v===null?'':v+'%')+'</div><div style="height:'+(v===null?2:Math.max(4,v*0.8))+'px;border-radius:6px 6px 0 0;background:'+(v===mx?'#34d399':v===mn?'#f87171':'rgba(6,182,212,0.4)')+'"></div><div style="margin-top:4px;color:var(--color-text-muted)">'+names[i]+'</div></div>').join('')+'</div>';
+    out+='<div style="font-size:12px;margin-top:8px">💪 Best: <b>'+names[av.indexOf(mx)]+'</b> · 😓 Worst: <b>'+names[av.indexOf(mn)]+'</b></div>';}
+  out+='</div>';
+  // Heatmap
+  var rest=getRest(),notes=getNotes(),map={};JSON.parse(localStorage.getItem(DK)||'[]').forEach(d=>map[d.date]=d);
+  var end=new Date(getToday()),startD=new Date(end);startD.setDate(end.getDate()-363-((end.getDay()+6)%7));
+  var cells='',cur=new Date(startD);
+  while(cur<=end){var ds=localISO(cur),e=map[ds],c,tip=ds;
+    if(rest.indexOf(ds)>=0){c='rgba(167,139,250,0.5)';tip+=' · rest';}
+    else if(!e||e.missed){c='rgba(255,255,255,0.05)';tip+=e?' · missed':'';}
+    else{var s=e.score;c=s>=80?'#059669':s>=65?'#10b981':s>=50?'#06b6d4':s>=35?'#f97316':'#ef4444';tip+=' · '+s+'%';}
+    if(notes[ds])tip+=' · 📝 '+notes[ds];
+    cells+='<div title="'+esc(tip)+'" onclick="alert(this.title)" style="width:11px;height:11px;border-radius:3px;background:'+c+'"></div>';cur.setDate(cur.getDate()+1);}
+  out+='<div style="'+card+'"><div style="'+h+'">🗓️ Year Heatmap</div><div style="overflow-x:auto"><div style="display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;gap:3px;width:max-content">'+cells+'</div></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--color-text-muted);margin-top:8px"><span>🟥 &lt;35</span><span>🟧 35+</span><span style="color:#06b6d4">■ 50+</span><span style="color:#10b981">■ 65+</span><span style="color:#059669">■ 80+</span><span style="color:#a78bfa">■ rest</span><span>Tap a day for details</span></div></div>';
+  box.innerHTML=out;
+}
+(function(){var _rt=renderTimerTab;renderTimerTab=function(){_rt.apply(this,arguments);try{renderTimeHistory();}catch(e){}};})();
+(function(){var _rc=renderCheckin;renderCheckin=function(){_rc.apply(this,arguments);try{renderExtrasCheckin();}catch(e){}};
+ var _rs=renderStats;renderStats=function(){_rs.apply(this,arguments);try{renderInsights();}catch(e){}};})();
 // ===== DATA MIGRATION =====
 (function migrateData(){try{
   var SV='life_tracker_schema',v=parseInt(localStorage.getItem(SV)||'7');

@@ -1,5 +1,5 @@
-// Life Tracker Service Worker v3
-var CACHE_NAME = 'life-tracker-v3';
+// Life Tracker Service Worker v4
+var CACHE_NAME = 'life-tracker-v4';
 var ASSETS = [
   './',
   './index.html',
